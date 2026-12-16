@@ -22,7 +22,7 @@ Your computer sees the device in one of two ways. You choose which one (see "Swi
 
 ## Installing the firmware
 
-Download the `.uf2` file for your board from the [releases](https://github.com/OpenKNX/tpusb/releases): `tpusb-UP1.uf2` or `tpusb-PIPICO_BCU_CONNECTOR.uf2`. If you want to build the firmware yourself, see `docs/agents/Build.md`.
+Download the `.uf2` file for your board from the [releases](https://github.com/OpenKNX/tpusb/releases): `tpusb-UP1.uf2` or `tpusb-PiPico-BCU-Connector.uf2`. If you want to build the firmware yourself, see `docs/agents/Build.md`.
 
 1. Start the bootloader, so that a drive appears on your computer:
    - **First installation:** hold the BOOTSEL button of the board while plugging in the USB cable.

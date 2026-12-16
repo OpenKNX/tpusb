@@ -1,4 +1,4 @@
-# Runs the tests and builds the firmware of each device. The .uf2 file is attached to the run as artifact "tpusb-<device>".
+# Runs the tests and builds the firmware of each device. The .uf2 file is attached to the run as it is (no zip).
 # A tag with the version from library.json (e.g. 0.1.0) additionally creates the GitHub release.
 name: Build
 
@@ -46,7 +46,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [UP1, PIPICO_BCU_CONNECTOR]
+        include:
+          - device: OpenKNX UP1
+            env: release_UP1
+            file: tpusb-UP1.uf2
+          - device: OpenKNX PiPico-BCU-Connector
+            env: release_PIPICO_BCU_CONNECTOR
+            file: tpusb-PiPico-BCU-Connector.uf2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -63,15 +69,15 @@ jobs:
         run: pip install platformio==6.2.0
 
       - name: Build the firmware
-        run: pio run -e release_${{ matrix.device }}
+        run: pio run -e ${{ matrix.env }}
 
       - name: Name the file after the device
-        run: cp .pio/build/release_${{ matrix.device }}/firmware.uf2 tpusb-${{ matrix.device }}.uf2
+        run: cp .pio/build/${{ matrix.env }}/firmware.uf2 ${{ matrix.file }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tpusb-${{ matrix.device }}
-          path: tpusb-${{ matrix.device }}.uf2
+          path: ${{ matrix.file }}
+          archive: false
           if-no-files-found: error
 
   release:
@@ -110,7 +116,7 @@ jobs:
         run: |
           awk -v head="## $TAG: " 'index($0, "## ") == 1 { on = index($0, head) == 1; next } on' CHANGELOG.md > notes.md
           if [ -s notes.md ]; then
-            gh release create "$TAG" firmware/*.uf2 --verify-tag --title "$TAG" --notes-file notes.md
+            gh release create "$TAG" firmware/*.uf2 --verify-tag --title "tpusb $TAG" --notes-file notes.md
           else
-            gh release create "$TAG" firmware/*.uf2 --verify-tag --title "$TAG" --prerelease --notes "Test version."
+            gh release create "$TAG" firmware/*.uf2 --verify-tag --title "tpusb $TAG" --prerelease --notes "Test version."
           fi
