@@ -49,10 +49,8 @@ jobs:
         include:
           - device: OpenKNX UP1
             env: release_UP1
-            file: tpusb-UP1.uf2
-          - device: OpenKNX PiPico-BCU-Connector
+          - device: OpenKNX PiPico BCU Connector
             env: release_PIPICO_BCU_CONNECTOR
-            file: tpusb-PiPico-BCU-Connector.uf2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -72,11 +70,11 @@ jobs:
         run: pio run -e ${{ matrix.env }}
 
       - name: Name the file after the device
-        run: cp .pio/build/${{ matrix.env }}/firmware.uf2 ${{ matrix.file }}
+        run: cp .pio/build/${{ matrix.env }}/firmware.uf2 "${{ matrix.device }}.uf2"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: ${{ matrix.file }}
+          path: ${{ matrix.device }}.uf2
           archive: false
           if-no-files-found: error
 
@@ -111,12 +109,15 @@ jobs:
           path: firmware
           merge-multiple: true
 
+      # GitHub replaces the spaces in the file names by dots, the label shows the real name.
       # With a section in CHANGELOG.md it is a release, without one a test version (pre-release).
       - name: Create the release
         run: |
+          files=()
+          for file in firmware/*.uf2; do files+=("$file#$(basename "$file")"); done
           awk -v head="## $TAG: " 'index($0, "## ") == 1 { on = index($0, head) == 1; next } on' CHANGELOG.md > notes.md
           if [ -s notes.md ]; then
-            gh release create "$TAG" firmware/*.uf2 --verify-tag --title "tpusb $TAG" --notes-file notes.md
+            gh release create "$TAG" "${files[@]}" --verify-tag --title "tpusb $TAG" --notes-file notes.md
           else
-            gh release create "$TAG" firmware/*.uf2 --verify-tag --title "tpusb $TAG" --prerelease --notes "Test version."
+            gh release create "$TAG" "${files[@]}" --verify-tag --title "tpusb $TAG" --prerelease --notes "Test version."
           fi
