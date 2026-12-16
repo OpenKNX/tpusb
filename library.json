@@ -1,0 +1,26 @@
+{
+    "name": "tpusb",
+    "version": "0.1.0",
+    "description": "KNX USB interface and KNXnet/IP server firmware for the RP2040 on the OpenKNX UP1",
+    "homepage": "https://openknx.de",
+    "license": "EUPL-1.2",
+    "authors": [
+        {
+            "name": "Marco Scholl",
+            "email": "openknx@marco-scholl.de",
+            "maintainer": true
+        },
+        {
+            "name": "OpenKNX",
+            "email": "info@openknx.de",
+            "url": "https://openknx.de"
+        }
+    ],
+    "frameworks": "arduino",
+    "platforms": [
+        "raspberrypi"
+    ],
+    "dependencies": {
+        "TPUart": "https://github.com/OpenKNX/tpuart#2.1.0"
+    }
+}
