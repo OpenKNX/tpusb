@@ -90,7 +90,11 @@ Own envs belong in `platformio.local.ini` (not in git, may be missing). **A borr
 
 ## GitHub Action
 
-`.github/workflows/build.yml` runs on every push and pull request (or by hand) with separate jobs: the tests and one build per device (`release_UP1`, `release_PIPICO_BCU_CONNECTOR`). Each build attaches its file to the run as artifact `tpusb-<device>`. Only PlatformIO is needed; its version is fixed in the file.
+`.github/workflows/build.yml` runs on every push and pull request (or by hand) with separate jobs: the tests and one build per device (`release_UP1`, `release_PIPICO_BCU_CONNECTOR`). Each build attaches its file to the run as artifact `tpusb-<device>`.
+
+**Releases are made by tag:** a tag that equals `version` in `library.json` (without `v`, e.g. `0.1.0`) creates the GitHub release with both `.uf2` files once tests and builds have passed. With a section in `CHANGELOG.md` its text becomes the release notes; as long as that section says `unreleased`, the job stops. Without a section it becomes a pre-release (test version).
+
+Only PlatformIO is needed; its version is fixed in the file.
 
 ## Version and dependencies
 

@@ -9,7 +9,6 @@
 * New: A script that registers the interface in the list of KNX USB interfaces of ETS (`tools\register-ets-interface.ps1`).
 * New: Scripts for Windows that switch the mode (`tools\mode.ps1`) and start the bootloader (`tools\bootloader.ps1`) without the button, over USB and over IP.
 * New: An optional trace of all USB messages on a serial console (debug builds).
-* Note: Not released yet and no ready-made downloads; the firmware has to be built (`docs/agents/Build.md`).
 * Note: The USB identifier 7660:1000 (HID) and 7660:1001 (network) is meant for internal use and tests, not for products.
 * Note: There is no galvanic isolation between the USB port and the KNX bus.
 * Note: The source code is under the EUPL-1.2; the finished firmware contains tpuart (GPLv3) and is passed on under the GPLv3.

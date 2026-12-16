@@ -1,8 +1,11 @@
 # Runs the tests and builds the firmware of each device. The .uf2 file is attached to the run as artifact "tpusb-<device>".
+# A tag with the version from library.json (e.g. 0.1.0) additionally creates the GitHub release.
 name: Build
 
 on:
   push:
+    branches: ['**']
+    tags: ['[0-9]*']
   pull_request:
   workflow_dispatch:
 
@@ -70,3 +73,44 @@ jobs:
           name: tpusb-${{ matrix.device }}
           path: tpusb-${{ matrix.device }}.uf2
           if-no-files-found: error
+
+  release:
+    name: Release
+    if: github.ref_type == 'tag'
+    needs: [test, firmware]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the version
+        run: |
+          version=$(jq -r .version library.json)
+          if [ "$version" != "$TAG" ]; then
+            echo "::error::tag $TAG does not match version $version in library.json"
+            exit 1
+          fi
+          if grep -qxF "## $TAG: unreleased" CHANGELOG.md; then
+            echo "::error::enter the date for $TAG in CHANGELOG.md first"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: firmware
+          merge-multiple: true
+
+      # With a section in CHANGELOG.md it is a release, without one a test version (pre-release).
+      - name: Create the release
+        run: |
+          awk -v head="## $TAG: " 'index($0, "## ") == 1 { on = index($0, head) == 1; next } on' CHANGELOG.md > notes.md
+          if [ -s notes.md ]; then
+            gh release create "$TAG" firmware/*.uf2 --verify-tag --title "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" firmware/*.uf2 --verify-tag --title "$TAG" --prerelease --notes "Test version."
+          fi
