@@ -1,4 +1,4 @@
-# Builds the firmware of both devices and runs the tests. The .uf2 files are attached to the run as artifact "tpusb-firmware".
+# Runs the tests and builds the firmware of each device. The .uf2 file is attached to the run as artifact "tpusb-<device>".
 name: Build
 
 on:
@@ -10,9 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test:
+    name: Tests on the tpuart emulator
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -23,26 +24,49 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.platformio
-          key: platformio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          key: platformio-${{ runner.os }}-${{ github.job }}-${{ hashFiles('platformio.ini') }}
 
       - name: Install PlatformIO
         run: pip install platformio==6.2.0
 
-      # Before the tests: test_ncm.cpp needs the TinyUSB that comes with the Arduino core.
-      - name: Build the firmware
-        run: pio run -e release_UP1 -e release_PIPICO_BCU_CONNECTOR
+      # test_ncm.cpp needs the TinyUSB that comes with the Arduino core, without it these tests are left out.
+      - name: Install the Arduino core
+        run: pio pkg install -e release_UP1
 
       - name: Run the tests
         run: pio test -e native
 
-      - name: Collect the firmware
-        run: |
-          mkdir firmware
-          cp .pio/build/release_UP1/firmware.uf2 firmware/tpusb-UP1.uf2
-          cp .pio/build/release_PIPICO_BCU_CONNECTOR/firmware.uf2 firmware/tpusb-PIPICO_BCU_CONNECTOR.uf2
+  firmware:
+    name: Firmware ${{ matrix.device }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [UP1, PIPICO_BCU_CONNECTOR]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.platformio
+          key: platformio-${{ runner.os }}-${{ github.job }}-${{ hashFiles('platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: pip install platformio==6.2.0
+
+      - name: Build the firmware
+        run: pio run -e release_${{ matrix.device }}
+
+      - name: Name the file after the device
+        run: cp .pio/build/release_${{ matrix.device }}/firmware.uf2 tpusb-${{ matrix.device }}.uf2
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tpusb-firmware
-          path: firmware/*.uf2
+          name: tpusb-${{ matrix.device }}
+          path: tpusb-${{ matrix.device }}.uf2
           if-no-files-found: error

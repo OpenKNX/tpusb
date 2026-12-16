@@ -90,7 +90,7 @@ Own envs belong in `platformio.local.ini` (not in git, may be missing). **A borr
 
 ## GitHub Action
 
-`.github/workflows/build.yml` builds `release_UP1` and `release_PIPICO_BCU_CONNECTOR` on every push and pull request (or by hand) and runs the tests. The result is the artifact `tpusb-firmware` of the run with `tpusb-UP1.uf2` and `tpusb-PIPICO_BCU_CONNECTOR.uf2`. Only PlatformIO is needed; its version is fixed in the file.
+`.github/workflows/build.yml` runs on every push and pull request (or by hand) with separate jobs: the tests and one build per device (`release_UP1`, `release_PIPICO_BCU_CONNECTOR`). Each build attaches its file to the run as artifact `tpusb-<device>`. Only PlatformIO is needed; its version is fixed in the file.
 
 ## Version and dependencies
 
