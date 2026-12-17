@@ -133,6 +133,7 @@ jobs:
           path: release
           pattern: tpusb-*.zip
           merge-multiple: true
+          skip-decompress: true # the zip itself is the artifact
 
       # With a section in CHANGELOG.md it is a release, without one a test version (pre-release).
       - name: Create the release
