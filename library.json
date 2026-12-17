@@ -1,6 +1,6 @@
 {
     "name": "tpusb",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "KNX USB interface and KNXnet/IP server firmware for the RP2040 on the OpenKNX UP1",
     "homepage": "https://openknx.de",
     "license": "EUPL-1.2",

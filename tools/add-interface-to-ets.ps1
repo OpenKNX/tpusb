@@ -1,9 +1,9 @@
 ﻿# Registers tpusb in the list of KNX USB interfaces of ETS6. Only what is listed there is shown by ETS, and with the
 # name from the list. The default is the identifier from src/main.cpp. Then restart ETS.
 #
-#   powershell -ExecutionPolicy Bypass -File tools\register-ets-interface.ps1
-#   powershell -ExecutionPolicy Bypass -File tools\register-ets-interface.ps1 -ProductId 1005 -Name "My Interface"
-#   powershell -ExecutionPolicy Bypass -File tools\register-ets-interface.ps1 -Remove
+#   powershell -ExecutionPolicy Bypass -File tools\add-interface-to-ets.ps1
+#   powershell -ExecutionPolicy Bypass -File tools\add-interface-to-ets.ps1 -ProductId 1005 -Name "My Interface"
+#   powershell -ExecutionPolicy Bypass -File tools\add-interface-to-ets.ps1 -Remove
 #
 # Before every change a backup is made next to the list. If ETS brings a newer list, the entry can
 # get lost: then run it once more. An existing entry with another name is changed only by -Force.
@@ -18,6 +18,13 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+# Ends the script. Started with "Run with PowerShell", the window would close at once, so it waits for Enter.
+function Exit-Script([int]$Code) {
+    $parent = (Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId
+    if ((Get-Process -Id $parent -ErrorAction SilentlyContinue).ProcessName -eq 'explorer') { [void](Read-Host 'Press Enter to close') }
+    exit $Code
+}
+
 $VendorId = $VendorId.ToUpperInvariant()
 $ProductId = $ProductId.ToUpperInvariant()
 $Manufacturer = $Manufacturer.ToUpperInvariant()
@@ -26,7 +33,7 @@ $id = "${VendorId}:${ProductId}"
 if (-not (Test-Path -LiteralPath $File)) {
     Write-Host "Not found: $File"
     Write-Host 'Start ETS6 once and open its list of interfaces, then try again.'
-    exit 1
+    Exit-Script 1
 }
 $File = (Resolve-Path -LiteralPath $File).ProviderPath
 
@@ -34,23 +41,23 @@ $xml = New-Object System.Xml.XmlDocument
 $xml.PreserveWhitespace = $true
 $xml.Load($File)
 $root = $xml.DocumentElement
-if ($root.LocalName -ne 'Interfaces') { Write-Host "Not a list of KNX interfaces: $File"; exit 1 }
+if ($root.LocalName -ne 'Interfaces') { Write-Host "Not a list of KNX interfaces: $File"; Exit-Script 1 }
 
 $found = @($root.SelectNodes('*[local-name()="Interface"]') | Where-Object {
     $_.GetAttribute('VendorID') -eq $VendorId -and $_.GetAttribute('ProductID') -eq $ProductId })
 
 if ($Remove) {
-    if ($found.Count -eq 0) { Write-Host "$id is not in the list, nothing to do."; exit 0 }
+    if ($found.Count -eq 0) { Write-Host "$id is not in the list, nothing to do."; Exit-Script 0 }
 }
 elseif ($found.Count -gt 0) {
     $old = $found[0].GetAttribute('DefaultDisplayText')
     if ($found.Count -eq 1 -and $old -ceq $Name -and $found[0].GetAttribute('KnxManufacturer') -eq $Manufacturer) {
         Write-Host "$id is already in the list as `"$old`", nothing to do."
-        exit 0
+        Exit-Script 0
     }
     if (-not $Force) {
         Write-Host "$id is already in the list as `"$old`". Use -Force to replace it."
-        exit 1
+        Exit-Script 1
     }
 }
 
@@ -91,9 +98,10 @@ catch {
     Write-Host "Cannot change $File"
     Write-Host $_.Exception.Message
     Write-Host 'Close ETS6 or run this as administrator.'
-    exit 1
+    Exit-Script 1
 }
 
 if ($Remove) { Write-Host "Removed $id from the list." } else { Write-Host "Added $id as `"$Name`"." }
 Write-Host "Backup: $backup"
 Write-Host 'Restart ETS6 to load the list.'
+Exit-Script 0

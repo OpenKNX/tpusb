@@ -2,6 +2,13 @@
 # manufacturer-specific properties of the device object (src/TPUsb/CemiServer.h). Sends nothing onto the bus.
 $ErrorActionPreference = 'Stop'
 
+# Ends the script. Started with "Run with PowerShell", the window would close at once, so it waits for Enter.
+function Exit-Tpusb([int]$Code) {
+    $parent = (Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId
+    if ((Get-Process -Id $parent -ErrorAction SilentlyContinue).ProcessName -eq 'explorer') { [void](Read-Host 'Press Enter to close') }
+    exit $Code
+}
+
 # Windows HID functions. Paths() only lists, it opens no device.
 if (-not ('TpusbHid' -as [type])) {
     Add-Type -TypeDefinition @'

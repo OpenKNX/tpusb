@@ -22,12 +22,15 @@ Your computer sees the device in one of two ways. You choose which one (see "Swi
 
 ## Installing the firmware
 
-Download the `.uf2` file for your board from the [releases](https://github.com/OpenKNX/tpusb/releases): `OpenKNX-UP1.uf2` or `OpenKNX-PiPico-BCU-Connector.uf2`. If you want to build the firmware yourself, see `docs/agents/Build.md`.
+Download the zip from the [releases](https://github.com/OpenKNX/tpusb/releases) and unpack it. If you want to build the firmware yourself, see `docs/agents/Build.md`.
 
-1. Start the bootloader, so that a drive appears on your computer:
+1. Connect the device:
    - **First installation:** hold the BOOTSEL button of the board while plugging in the USB cable.
-   - **tpusb is already installed:** hold the programming button while plugging in the USB cable, or hold it for 15 seconds during operation. On Windows `powershell -ExecutionPolicy Bypass -File tools\bootloader.ps1` does the same without the button (in IP mode with `-Ip <address of the device>`).
-2. Copy the downloaded file to this drive. The device restarts by itself.
+   - **tpusb is already installed:** just plug it in. In IP mode hold the programming button while plugging in.
+2. Open the folder `Firmware` and in it the folder with the name of your device.
+3. Right-click `USB-Upload-Firmware.ps1` and choose "Run with PowerShell". The device restarts by itself.
+
+Without the script: in the bootloader the board appears as drive `RPI-RP2`; copy the `.uf2` file to it. The bootloader also starts when you hold the programming button for 15 seconds during operation.
 
 The firmware sends onto the bus. Before using it, make sure the physical address fits your line and is not used by another device (see "Physical address").
 
@@ -37,11 +40,11 @@ The mode and the physical address are kept when you flash a new firmware.
 
 Hold the programming button for **4 to 10 seconds** and let go. From 4 seconds on the LED blinks fast: this is the moment to let go. The device stores the new mode and restarts. The same gesture switches back.
 
-On Windows this also works from the computer, without the button. Close ETS beforehand:
+On Windows this also works from the computer, without the button. Close ETS beforehand and open PowerShell in the folder of the download:
 
 ```
-powershell -ExecutionPolicy Bypass -File tools\mode.ps1 network
-powershell -ExecutionPolicy Bypass -File tools\mode.ps1 hid -Ip <address of the device>
+powershell -ExecutionPolicy Bypass -File data\mode.ps1 network
+powershell -ExecutionPolicy Bypass -File data\mode.ps1 hid -Ip <address of the device>
 ```
 
 The first line switches to the IP interface, the second one back. ETS shows the address in its IP search.
@@ -66,7 +69,7 @@ The first line switches to the IP interface, the second one back. ETS shows the 
 
 ## Using it with ETS
 
-**USB interface:** ETS only lists interfaces it knows. Once per PC run the script `tools\register-ets-interface.ps1` and restart ETS (`powershell -ExecutionPolicy Bypass -File tools\register-ets-interface.ps1`). Afterwards the interface appears as "OpenKNX USB Interface" in the connections.
+**USB interface:** ETS only lists interfaces it knows. Once per PC right-click `add-interface-to-ets.ps1` from the download, choose "Run with PowerShell" and restart ETS. Afterwards the interface appears as "OpenKNX USB Interface" in the connections.
 
 **IP interface:** nothing has to be registered. Select the network card of the device as network adapter in ETS; the interface appears in the IP search as "OpenKNX USB Interface".
 
@@ -101,7 +104,7 @@ The device can also be addressed over the bus with the programming button, like 
 - **ETS does not list the USB interface:** run the registration script once (see "Using it with ETS") and restart ETS.
 - **ETS does not find the IP interface:** check that the right network card is selected in ETS and that the device is in IP mode (switch the mode if unsure). After plugging in wait about a minute (see "The network").
 - **Nothing happens at all:** watch the LED (see above): "blinks twice" means the computer sees no connection, "blinks once" means no bus.
-- **No drive appears for flashing:** use BOOTSEL as for the first installation; it always works.
+- **The firmware cannot be installed:** use BOOTSEL as for the first installation; it always works.
 
 ## Licence
 

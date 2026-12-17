@@ -1,5 +1,5 @@
-# Runs the tests and builds the firmware of each device. The .uf2 file is attached to the run as it is (no zip).
-# A tag with the version from library.json (e.g. 0.1.0) additionally creates the GitHub release.
+# Runs the tests, builds the firmware of each device and puts the release zip together; .uf2 files and zip are attached to the run.
+# A tag with the version from library.json (e.g. 0.1.0) additionally creates the GitHub release with the zip.
 name: Build
 
 on:
@@ -49,10 +49,10 @@ jobs:
         include:
           - device: OpenKNX UP1
             env: release_UP1
-            file: OpenKNX-UP1.uf2
+            file: OpenKNX UP1.uf2
           - device: OpenKNX PiPico BCU Connector
             env: release_PIPICO_BCU_CONNECTOR
-            file: OpenKNX-PiPico-BCU-Connector.uf2
+            file: OpenKNX PiPico BCU Connector.uf2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -72,7 +72,7 @@ jobs:
         run: pio run -e ${{ matrix.env }}
 
       - name: Name the file after the device
-        run: cp .pio/build/${{ matrix.env }}/firmware.uf2 ${{ matrix.file }}
+        run: cp .pio/build/${{ matrix.env }}/firmware.uf2 "${{ matrix.file }}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -80,10 +80,32 @@ jobs:
           archive: false
           if-no-files-found: error
 
+  package:
+    name: Release zip
+    needs: firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: firmware
+          merge-multiple: true
+
+      - name: Put the zip together
+        run: python3 scripts/build_release.py firmware
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: release/*.zip
+          archive: false
+          if-no-files-found: error
+
   release:
     name: Release
     if: github.ref_type == 'tag'
-    needs: [test, firmware]
+    needs: [test, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -108,7 +130,8 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: firmware
+          path: release
+          pattern: tpusb-*.zip
           merge-multiple: true
 
       # With a section in CHANGELOG.md it is a release, without one a test version (pre-release).
@@ -116,7 +139,7 @@ jobs:
         run: |
           awk -v head="## $TAG: " 'index($0, "## ") == 1 { on = index($0, head) == 1; next } on' CHANGELOG.md > notes.md
           if [ -s notes.md ]; then
-            gh release create "$TAG" firmware/*.uf2 --verify-tag --title "tpusb $TAG" --notes-file notes.md
+            gh release create "$TAG" release/*.zip --verify-tag --title "tpusb $TAG" --notes-file notes.md
           else
-            gh release create "$TAG" firmware/*.uf2 --verify-tag --title "tpusb $TAG" --prerelease --notes "Test version."
+            gh release create "$TAG" release/*.zip --verify-tag --title "tpusb $TAG" --prerelease --notes "Test version."
           fi

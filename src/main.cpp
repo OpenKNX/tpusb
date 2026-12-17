@@ -27,7 +27,7 @@
 //    established publicly (the ETS list names the KNX Association, usb.ids has no entry), so not for a
 //    product. For ETS to show the HID interface, its list C:\ProgramData\KNX\Falcon\knx_interfaces.xml must be extended
 //    once on every PC:
-//        powershell -ExecutionPolicy Bypass -File tools\register-ets-interface.ps1
+//        powershell -ExecutionPolicy Bypass -File tools\add-interface-to-ets.ps1
 //    then restart ETS. Network mode does not need this: ETS finds the interface through the IP search.
 //  - Or, without touching ETS, take an identifier that is already in the list: 7660:0002 (ETS shows "KNX RF - USB
 //    Interface") or one from another manufacturer, e.g. 16D0:0491 with KNX manufacturer code 0083 (ETS shows

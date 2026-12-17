@@ -63,7 +63,7 @@ ETS recognises KNX USB interfaces only through its list of VID and PID and shows
 
 ETS does not know 7660:1000. Two ways:
 
-1. **Register once per PC:** `powershell -ExecutionPolicy Bypass -File tools\register-ets-interface.ps1` (parameters `-VendorId`, `-ProductId`, `-Manufacturer`, `-Name`, `-File`, `-Remove`, `-Force`), then restart ETS. The script adds inside `<Interfaces>` (by hand it works just as well):
+1. **Register once per PC:** `powershell -ExecutionPolicy Bypass -File tools\add-interface-to-ets.ps1` (parameters `-VendorId`, `-ProductId`, `-Manufacturer`, `-Name`, `-File`, `-Remove`, `-Force`), then restart ETS. The script adds inside `<Interfaces>` (by hand it works just as well):
 
 ```xml
 <Interface VendorID="7660" ProductID="1000" KnxManufacturer="00FA" DefaultDisplayText="OpenKNX USB Interface">
@@ -90,9 +90,11 @@ Own envs belong in `platformio.local.ini` (not in git, may be missing). **A borr
 
 ## GitHub Action
 
-`.github/workflows/build.yml` runs on every push and pull request (or by hand) with separate jobs: the tests and one build per device (`release_UP1`, `release_PIPICO_BCU_CONNECTOR`). Each build attaches its file to the run, not zipped: `OpenKNX-UP1.uf2` and `OpenKNX-PiPico-BCU-Connector.uf2` (no spaces: GitHub would replace them by dots in a release).
+`.github/workflows/build.yml` runs on every push and pull request (or by hand) with separate jobs: the tests, one build per device (`release_UP1`, `release_PIPICO_BCU_CONNECTOR`) and the release zip. The two `.uf2` files and the zip are attached to the run.
 
-**Releases are made by tag:** a tag that equals `version` in `library.json` (without `v`, e.g. `0.1.0`) creates the GitHub release with both `.uf2` files once tests and builds have passed. With a section in `CHANGELOG.md` its text becomes the release notes; as long as that section says `unreleased`, the job stops. Without a section it becomes a pre-release (test version).
+**The zip** (`scripts/build_release.py`, `tpusb-<Release|Beta>-<version>.zip`) is structured like the releases of the other OpenKNX devices (OGM-Common): `Firmware/<device>/` with the `.uf2` file and `USB-Upload-Firmware.ps1`, the scripts behind it in `data/`, `Readme-Release.txt`, and `add-interface-to-ets.ps1` for ETS. The upload is done by the own `tools/upload-firmware.ps1`: the generic script of OGM-Common looks for the USB vendor of the Pico (2E8A) and would not find tpusb.
+
+**Releases are made by tag:** a tag that equals `version` in `library.json` (without `v`, e.g. `0.1.0`) creates the GitHub release with the zip once tests and builds have passed. With a section in `CHANGELOG.md` its text becomes the release notes; as long as that section says `unreleased`, the job stops. Without a section it becomes a pre-release (test version).
 
 Only PlatformIO is needed; its version is fixed in the file.
 
@@ -100,7 +102,7 @@ Only PlatformIO is needed; its version is fixed in the file.
 
 `library.json`, `CHANGELOG.md` and the tpuart version in `platformio.ini` are maintained together on every change of version or dependency:
 
-- `library.json`: `version` (currently 0.1.0, the first tests; the first release will be 1.0.0) and `dependencies` (`TPUart` at the same tag as in `platformio.ini`, currently 2.1.0). The firmware is not a library; the file only states name, version, licence, platform and dependency in the form the other OpenKNX repositories use. The firmware does not embed the version.
+- `library.json`: `version` (currently 0.2.0, a test version; the first release will be 1.0.0) and `dependencies` (`TPUart` at the same tag as in `platformio.ini`, currently 2.1.0). The firmware is not a library; the file only states name, version, licence, platform and dependency in the form the other OpenKNX repositories use. The firmware does not embed the version.
 - `CHANGELOG.md`: one section per version in the style of tpuart (`## <version>: <date>`, lines `* New:`, `* Change:`, `* Fix:`, `* Note:`), from the user's point of view; until release `## 1.0.0: unreleased`.
 - `platformio.ini`: the `lib_deps` of `[rp2040]` and `[pc]` name the same tpuart tag.
 
